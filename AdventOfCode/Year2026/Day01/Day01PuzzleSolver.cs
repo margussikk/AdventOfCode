@@ -29,9 +29,9 @@ public class Day01PuzzleSolver : IPuzzleSolver
     public long GetAnswer(int part)
     {
         var query = _ids
-            .GroupBy(id => id)
-            .OrderByDescending(g => g.Count())
-            .Select(g => g.Key);
+            .CountBy(id => id)
+            .OrderByDescending(kvp => kvp.Value)
+            .Select(kvp => kvp.Key);
 
         query = part == 1
             ? query.Take(3)
