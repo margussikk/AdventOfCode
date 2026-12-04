@@ -59,7 +59,7 @@ public class Day03PuzzleSolver : IPuzzleSolver
         }
 
         return states.Count;
-    } 
+    }
 
     private static State BuildState(GridCoordinate first, GridCoordinate second, GridCoordinate third, GridCoordinate fourth)
     {
