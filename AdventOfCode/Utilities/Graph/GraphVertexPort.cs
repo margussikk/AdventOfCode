@@ -4,5 +4,7 @@ internal enum GraphVertexPort
 {
     Any,
     Left,
-    Right
+    Top,
+    Right,
+    Bottom
 }
