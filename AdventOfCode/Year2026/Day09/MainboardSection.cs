@@ -7,7 +7,6 @@ internal class MainboardSection
     public IEnumerable<GridCoordinate> Coordinates { get; private set; } = [];
     public List<Grid<GridDirection>> Layouts { get; private set; } = [];
 
-    //private List<GridPosition> _exitPositions = [];
     private Grid<GridDirection> _grid = new(0, 0);
     private GridVector _coordinateVector;
 
@@ -85,7 +84,10 @@ internal class MainboardSection
 
     private void FillLayouts(Grid<GridDirection> mainboard, List<GridPosition> exitPositions)
     {
-        var sectionExitPositions = exitPositions.Select(position => new GridPosition(position.Coordinate - _coordinateVector, position.Direction)).ToList();
+        var sectionExitPositions = exitPositions
+            .Select(position => new GridPosition(position.Coordinate - _coordinateVector, position.Direction))
+            .OrderBy(position => position.Coordinate.ManhattanDistanceTo(GridCoordinate.Zero))            
+            .ToList();
 
         var layouts = new List<Grid<GridDirection>>();
 
