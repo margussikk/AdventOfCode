@@ -2,22 +2,7 @@
 
 internal static class GridDirectionExtensions
 {
-    public static GridDirection[] SideDirections(this GridDirection _)
-    {
-        return [GridDirection.Left, GridDirection.Up, GridDirection.Right, GridDirection.Down];
-    }
-
-    public static GridDirection[] AroundDirections(this GridDirection _)
-    {
-        return
-        [
-            GridDirection.UpLeft, GridDirection.Up, GridDirection.UpRight,
-            GridDirection.Left, GridDirection.Right,
-            GridDirection.DownLeft, GridDirection.Down, GridDirection.DownRight
-        ];
-    }
-
-    public static GridDirection Flip(this GridDirection gridDirection)
+    public static GridDirection Mirror(this GridDirection gridDirection)
     {
         var newGridDirection = GridDirection.None;
 

@@ -12,4 +12,10 @@ internal static class GridConstants
         GridDirection.UpAndRight,
         GridDirection.UpAndLeft,
     ];
+
+    public static readonly GridDirection[] AroundDirections = [
+        GridDirection.UpLeft, GridDirection.Up, GridDirection.UpRight,
+        GridDirection.Left, GridDirection.Right,
+        GridDirection.DownLeft, GridDirection.Down, GridDirection.DownRight
+    ];
 }

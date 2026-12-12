@@ -162,7 +162,7 @@ public class Day15PuzzleSolver : IPuzzleSolver
                 var direction = stack.Pop();
                 if (direction == GridDirection.None) continue;
 
-                var backDirection = direction.Flip();
+                var backDirection = direction.Mirror();
                 var robotDirection = GetRobotDirection(backDirection);
 
                 var result = computer.Run(robotDirection);

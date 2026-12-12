@@ -135,13 +135,13 @@ public class Day16PuzzleSolver : IPuzzleSolver
             Tile.VerticalSplitter when (beamDirection & GridDirection.UpAndDown) != GridDirection.None
                 => GridDirection.UpAndDown,
             Tile.PositiveSlopeMirror when (beamDirection & GridDirection.DownAndRight) != GridDirection.None
-                => GridDirection.DownAndRight.Flip(),
+                => GridDirection.DownAndRight.Mirror(),
             Tile.PositiveSlopeMirror when (beamDirection & GridDirection.UpAndLeft) != GridDirection.None
-                => GridDirection.UpAndLeft.Flip(),
+                => GridDirection.UpAndLeft.Mirror(),
             Tile.NegativeSlopeMirror when (beamDirection & GridDirection.UpAndRight) != GridDirection.None
-                => GridDirection.UpAndRight.Flip(),
+                => GridDirection.UpAndRight.Mirror(),
             Tile.NegativeSlopeMirror when (beamDirection & GridDirection.DownAndLeft) != GridDirection.None
-                => GridDirection.DownAndLeft.Flip(),
+                => GridDirection.DownAndLeft.Mirror(),
             _ => GridDirection.None
         };
     }

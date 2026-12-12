@@ -127,7 +127,7 @@ public class Day10PuzzleSolver : IPuzzleSolver
             action.Invoke(currentCoordinate);
 
             // Remove an entrance direction, this leaves only the exit direction
-            direction = _pipeDirections[currentCoordinate] & ~direction.Flip();
+            direction = _pipeDirections[currentCoordinate] & ~direction.Mirror();
 
             currentCoordinate = currentCoordinate.Move(direction);
         }
@@ -140,7 +140,7 @@ public class Day10PuzzleSolver : IPuzzleSolver
             .Select(sideCell =>
             {
                 var direction = _startCoordinate.DirectionToward(sideCell.Coordinate);
-                var hasOppositeDirection = sideCell.Object.HasFlag(direction.Flip());
+                var hasOppositeDirection = sideCell.Object.HasFlag(direction.Mirror());
                 return (Direction: direction, HasOppositeDirection: hasOppositeDirection);
             })
             .Where(x => x.HasOppositeDirection)

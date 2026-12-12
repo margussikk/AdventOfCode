@@ -154,7 +154,7 @@ public class Day23PuzzleSolver : IPuzzleSolver
             {
                 if (vertexCoordinates.Contains(hiker.Coordinate) && hiker.Coordinate != hiker.StartCoordinate)
                 {
-                    var entranceTileType = tiles[hiker.Coordinate.Move(hiker.Direction.Flip())];
+                    var entranceTileType = tiles[hiker.Coordinate.Move(hiker.Direction.Mirror())];
 
                     if (entranceTileType is Tile.Path ||
                         (hiker.Direction == GridDirection.Down && entranceTileType is Tile.SlopeDown) ||
@@ -174,7 +174,7 @@ public class Day23PuzzleSolver : IPuzzleSolver
                     foreach (var neighborCell in tiles.SideNeighbors(hiker.Coordinate).Where(c => c.Object != Tile.Forest))
                     {
                         var direction = hiker.Coordinate.DirectionToward(neighborCell.Coordinate);
-                        if (direction == hiker.Direction.Flip()) continue;
+                        if (direction == hiker.Direction.Mirror()) continue;
 
                         var newHiker = new GridWalker(hiker.Coordinate, neighborCell.Coordinate, direction, 1);
                         hikers.Push(newHiker);
@@ -195,7 +195,7 @@ public class Day23PuzzleSolver : IPuzzleSolver
                 foreach (var neighborCell in tiles.SideNeighbors(hiker.Coordinate).Where(c => c.Object != Tile.Forest))
                 {
                     var direction = hiker.Coordinate.DirectionToward(neighborCell.Coordinate);
-                    if (direction == hiker.Direction.Flip()) continue;
+                    if (direction == hiker.Direction.Mirror()) continue;
 
                     var newHiker = hiker.Clone();
                     newHiker.Move(direction);

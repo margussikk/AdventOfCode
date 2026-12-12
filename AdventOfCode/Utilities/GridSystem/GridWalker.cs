@@ -60,7 +60,7 @@ internal class GridWalker
 
     public void Reverse()
     {
-        Direction = Direction.Flip();
+        Direction = Direction.Mirror();
     }
 
     public void MoveLeft()

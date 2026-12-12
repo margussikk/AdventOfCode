@@ -62,8 +62,6 @@ public class Day12PuzzleSolver : IPuzzleSolver
 
     private static int CalculatePriceUsingSides(Dictionary<GridCoordinate, GridDirection> gardenRegion)
     {
-        var allFenceDirections = GridDirection.None.SideDirections();
-
         var sideCount = 0;
 
         var fenceMap = gardenRegion.Where(x => x.Value != GridDirection.None)
@@ -75,8 +73,9 @@ public class Day12PuzzleSolver : IPuzzleSolver
                                     .ThenBy(x => x.Key.Column)
                                     .First();
 
-            var direction = allFenceDirections.First(x => startPlot.Value.HasFlag(x))
-                                              .TurnRight();
+            var direction = GridConstants.SideDirections
+                .First(x => startPlot.Value.HasFlag(x))
+                .TurnRight();
 
             var walker = new FenceWalker(startPlot.Key, direction);
 

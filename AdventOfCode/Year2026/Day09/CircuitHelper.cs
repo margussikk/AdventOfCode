@@ -36,7 +36,7 @@ internal static class CircuitHelper
             var nextDirection = grid[currentCoordinate].Clear(direction);
             currentCoordinate = currentCoordinate.Move(nextDirection);
 
-            direction = nextDirection.Flip();
+            direction = nextDirection.Mirror();
 
             steps++;
         }

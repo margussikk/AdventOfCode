@@ -116,7 +116,7 @@ public class Day15PuzzleSolver : IPuzzleSolver
 
                     if (warehouseMap[boxCoordinate] == Tile.Empty)
                     {
-                        var oppositeMoveDirection = moveDirection.Flip();
+                        var oppositeMoveDirection = moveDirection.Mirror();
 
                         while (boxCoordinate != nextRobotCoordinate)
                         {

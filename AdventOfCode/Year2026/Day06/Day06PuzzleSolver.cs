@@ -46,7 +46,7 @@ public class Day06PuzzleSolver : IPuzzleSolver
                 var directionToDestination = sourceCoordinate.DirectionToward(destinationCoordinate);
 
                 edge.SourceVertexPort = MapGridDirectionToGraphVertexPort(directionToDestination);
-                edge.DestinationVertexPort = MapGridDirectionToGraphVertexPort(directionToDestination.Flip());
+                edge.DestinationVertexPort = MapGridDirectionToGraphVertexPort(directionToDestination.Mirror());
             }
 
             // Move to next vertex

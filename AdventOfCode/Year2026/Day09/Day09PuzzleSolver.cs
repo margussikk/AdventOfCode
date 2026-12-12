@@ -111,7 +111,7 @@ public class Day09PuzzleSolver : IPuzzleSolver
                         var directionTowardCurrent = neighbor.Coordinate.DirectionToward(cell.Coordinate);
                         if (neighbor.Object.HasFlag(directionTowardCurrent))
                         {
-                            possibility |= directionTowardCurrent.Flip();
+                            possibility |= directionTowardCurrent.Mirror();
                         }
                     }
 

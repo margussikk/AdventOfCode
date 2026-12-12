@@ -64,7 +64,7 @@ internal class CubeWalker
             _cubeFaceLocationMapping[current.Face] = current.Location;
 
             // Find the reverse of incoming direction
-            var reverseDirectionIndex = Array.IndexOf(_directions, current.Direction.Flip());
+            var reverseDirectionIndex = Array.IndexOf(_directions, current.Direction.Mirror());
             var neighborIndex = Array.IndexOf(_cubeFaceNeighbors[current.Face], current.FromFace);
 
             // Offset = difference of what it would be if the faces touch and what it actually is, Essentially it shows how many times
@@ -137,7 +137,7 @@ internal class CubeWalker
 
                 // Rotate testlocation
                 var neighborIndex = Array.IndexOf(_cubeFaceNeighbors[testCubeFace], _cubeFace);
-                var reverseDirectionIndex = Array.IndexOf(_directions, Direction.Flip());
+                var reverseDirectionIndex = Array.IndexOf(_directions, Direction.Mirror());
                 var positionOffset = MathFunctions.Modulo(neighborIndex - reverseDirectionIndex, 4);
                 var offset = _cubeFaceOffset[testCubeFace];
                 var rotations = (positionOffset + offset) % 4;

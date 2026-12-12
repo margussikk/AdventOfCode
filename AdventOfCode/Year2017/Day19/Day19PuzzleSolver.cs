@@ -80,7 +80,7 @@ public class Day19PuzzleSolver : IPuzzleSolver
             {
                 lettersBuilder.Append(letter);
 
-                if (_diagram[gridWalker.Coordinate].Clear(gridWalker.Direction.Flip()) == GridDirection.None)
+                if (_diagram[gridWalker.Coordinate].Clear(gridWalker.Direction.Mirror()) == GridDirection.None)
                 {
                     // Reached the end
                     break;
@@ -89,7 +89,7 @@ public class Day19PuzzleSolver : IPuzzleSolver
 
             if (_diagram[gridWalker.Coordinate] is GridDirection.UpAndLeft or GridDirection.UpAndRight or GridDirection.DownAndLeft or GridDirection.DownAndRight)
             {
-                var newDirection = _diagram[gridWalker.Coordinate].Clear(gridWalker.Direction.Flip());
+                var newDirection = _diagram[gridWalker.Coordinate].Clear(gridWalker.Direction.Mirror());
                 gridWalker.Move(newDirection);
             }
             else

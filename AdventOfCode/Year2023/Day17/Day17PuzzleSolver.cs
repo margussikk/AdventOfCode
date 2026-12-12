@@ -53,7 +53,7 @@ public class Day17PuzzleSolver : IPuzzleSolver
                 continue;
             }
 
-            var previousCoordinate = crucible.Coordinate.Move(crucible.Direction.Flip());
+            var previousCoordinate = crucible.Coordinate.Move(crucible.Direction.Mirror());
             foreach (var neighborCell in _cityBlockHeatLosses.SideNeighbors(crucible.Coordinate).Where(c => c.Coordinate != previousCoordinate))
             {
                 var newDirection = crucible.Coordinate.DirectionToward(neighborCell.Coordinate);

@@ -49,7 +49,7 @@ internal class MainboardSection
                     var incomingDirection = neighbor.Coordinate.DirectionToward(currentCoordinate);
                     if (neighbor.Object.HasFlag(incomingDirection))
                     {
-                        exitPositions.Add(new GridPosition(currentCoordinate, incomingDirection.Flip()));
+                        exitPositions.Add(new GridPosition(currentCoordinate, incomingDirection.Mirror()));
                     }
                 }
                 else

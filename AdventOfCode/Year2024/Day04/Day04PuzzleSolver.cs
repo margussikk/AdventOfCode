@@ -16,12 +16,10 @@ public class Day04PuzzleSolver : IPuzzleSolver
 
     public PuzzleAnswer GetPartOneAnswer()
     {
-        var directions = GridDirection.None.AroundDirections();
-
         var letters = new char[] { 'X', 'M', 'A', 'S' };
 
         var answer = _grid.Where(cell => cell.Object == 'X')
-                          .Sum(cell => directions.Count(direction => letters
+                          .Sum(cell => GridConstants.AroundDirections.Count(direction => letters
                               .Select((letter, index) => (Letter: letter, Coordinate: cell.Coordinate.Move(direction, index)))
                               .All(x => _grid.InBounds(x.Coordinate) && _grid[x.Coordinate] == x.Letter)));
 
