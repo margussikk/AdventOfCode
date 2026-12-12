@@ -160,6 +160,21 @@ internal readonly struct GridCoordinate(int row, int column) : IEquatable<GridCo
         return !coordinate1.Equals(coordinate2);
     }
 
+    public static GridCoordinate operator +(GridCoordinate coordinate, GridVector vector)
+    {
+        return new GridCoordinate(coordinate.Row + vector.DRow, coordinate.Column + vector.DColumn);
+    }
+
+    public static GridCoordinate operator -(GridCoordinate coordinate, GridVector vector)
+    {
+        return new GridCoordinate(coordinate.Row - vector.DRow, coordinate.Column - vector.DColumn);
+    }
+
+    public static GridVector operator -(GridCoordinate coordinate1, GridCoordinate coordinate2)
+    {
+        return new GridVector(coordinate1.Row - coordinate2.Row, coordinate1.Column - coordinate2.Column);
+    }
+
     public override int GetHashCode()
     {
         return HashCode.Combine(Row, Column);

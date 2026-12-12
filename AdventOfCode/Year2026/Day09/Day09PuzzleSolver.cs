@@ -7,19 +7,11 @@ namespace AdventOfCode.Year2026.Day09;
 [Puzzle(2026, 9, "Peaceful Parlor")]
 public class Day09PuzzleSolver : IPuzzleSolver
 {
-    private Grid<GridDirection> _grid = new(0, 0);
-    private static readonly HashSet<GridDirection> _connectionTiles = [
-        GridDirection.UpAndDown,
-        GridDirection.LeftAndRight,
-        GridDirection.DownAndRight,
-        GridDirection.DownAndLeft,
-        GridDirection.UpAndRight,
-        GridDirection.UpAndLeft,
-    ];
+    private Grid<GridDirection> _mainboard = new(0, 0);
 
     public void ParseInput(string[] inputLines)
     {
-        _grid = inputLines.SelectToGrid(character => character switch
+        _mainboard = inputLines.SelectToGrid(character => character switch
         {
             '#' => GridDirection.None,
             '.' => GridDirection.AllSides,
@@ -35,7 +27,68 @@ public class Day09PuzzleSolver : IPuzzleSolver
 
     public PuzzleAnswer GetPartOneAnswer()
     {
-        var grid = _grid.Clone();
+        var mainboard = GetPartiallyRepairedMainboard();
+
+        var answer = CalculateMicroseconds(mainboard);
+
+        return new PuzzleAnswer(answer, 7947347634L);
+    }
+
+    public PuzzleAnswer GetPartTwoAnswer()
+    {
+        var mainboard = GetPartiallyRepairedMainboard();
+
+        var mainboardSections = new List<MainboardSection>();
+
+        do
+        {
+            mainboardSections.Clear();
+
+            var visitedCoordinates = new HashSet<GridCoordinate>();
+
+            foreach (var mainGridCell in mainboard)
+            {
+                if (mainGridCell.Object != GridDirection.AllSides || visitedCoordinates.Contains(mainGridCell.Coordinate))
+                {
+                    continue;
+                }
+
+                var mainboardSection = new MainboardSection(mainboard, mainGridCell.Coordinate);
+                if (mainboardSection.Layouts.Count == 0)
+                {
+                    throw new InvalidOperationException("No layouts.");
+                }
+                else
+                {
+                    mainboardSections.Add(mainboardSection);
+                }
+
+                foreach (var coordinate in mainboardSection.Coordinates)
+                {
+                    visitedCoordinates.Add(coordinate);
+                }
+            }
+
+            foreach (var mainboardSection in mainboardSections)
+            {
+                if (mainboardSection.Layouts.Count == 1)
+                {
+                    // Fill the mainboard grid
+                    mainboardSection.ApplyLayout(mainboard, 0);
+                }
+            }
+        }
+        while (mainboardSections.Count != 0);
+
+        var answer = CalculateMicroseconds(mainboard);
+
+        return new PuzzleAnswer(answer, 8712366790L);
+
+    }
+
+    private Grid<GridDirection> GetPartiallyRepairedMainboard()
+    {
+        var mainboard = _mainboard.Clone();
 
         bool found;
 
@@ -43,13 +96,8 @@ public class Day09PuzzleSolver : IPuzzleSolver
         {
             found = false;
 
-            foreach (var cell in grid)
+            foreach (var cell in mainboard.Where(c => c.Object == GridDirection.AllSides))
             {
-                if (cell.Object != GridDirection.AllSides)
-                {
-                    continue;
-                }
-
                 for (var round = 0; round < 2; round++)
                 {
                     Func<GridCell<GridDirection>, bool> predicate = round == 0
@@ -58,7 +106,7 @@ public class Day09PuzzleSolver : IPuzzleSolver
 
                     var possibility = GridDirection.None;
 
-                    foreach (var neighbor in grid.SideNeighbors(cell.Coordinate).Where(predicate))
+                    foreach (var neighbor in mainboard.SideNeighbors(cell.Coordinate).Where(predicate))
                     {
                         var directionTowardCurrent = neighbor.Coordinate.DirectionToward(cell.Coordinate);
                         if (neighbor.Object.HasFlag(directionTowardCurrent))
@@ -67,9 +115,9 @@ public class Day09PuzzleSolver : IPuzzleSolver
                         }
                     }
 
-                    if (_connectionTiles.Contains(possibility))
+                    if (GridConstants.TwoSideDirections.Contains(possibility))
                     {
-                        grid[cell.Coordinate] = possibility;
+                        mainboard[cell.Coordinate] = possibility;
                         found = true;
                         break;
                     }
@@ -77,24 +125,17 @@ public class Day09PuzzleSolver : IPuzzleSolver
             }
         } while (found);
 
-        var answer = CalculateMicroseconds(grid);
+        return mainboard;
 
-        return new PuzzleAnswer(answer, 7947347634L);
-
-        static bool OnlyConnectionTiles(GridCell<GridDirection> cell) => _connectionTiles.Contains(cell.Object);
+        static bool OnlyConnectionTiles(GridCell<GridDirection> cell) => GridConstants.TwoSideDirections.Contains(cell.Object);
         static bool AllPossibleTiles(GridCell<GridDirection> cell) => cell.Object != GridDirection.None;
-    }
-
-    public PuzzleAnswer GetPartTwoAnswer()
-    {
-        return new PuzzleAnswer("TODO", "TODO");
     }
 
     private static long CalculateMicroseconds(Grid<GridDirection> grid)
     {
         var microseconds = 0L;
 
-        foreach (var cell in grid.Where(cell => _connectionTiles.Contains(cell.Object)))
+        foreach (var cell in grid.Where(cell => GridConstants.TwoSideDirections.Contains(cell.Object)))
         {
             var printTime = cell.Object switch
             {
