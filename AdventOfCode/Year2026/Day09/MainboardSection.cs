@@ -86,7 +86,7 @@ internal class MainboardSection
     {
         var sectionExitPositions = exitPositions
             .Select(position => new GridPosition(position.Coordinate - _coordinateVector, position.Direction))
-            .OrderBy(position => position.Coordinate.ManhattanDistanceTo(GridCoordinate.Zero))            
+            .OrderBy(position => position.Coordinate.ManhattanDistanceTo(GridCoordinate.Zero))
             .ToList();
 
         var layouts = new List<Grid<GridDirection>>();
