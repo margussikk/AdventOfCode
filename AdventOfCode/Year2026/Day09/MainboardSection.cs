@@ -6,15 +6,15 @@ internal class MainboardSection
 {
     public IEnumerable<GridCoordinate> Coordinates { get; private set; } = [];
     public List<Grid<GridDirection>> Layouts { get; private set; } = [];
+    public List<GridPosition> ExitPositions { get; private set; } = [];
 
     private Grid<GridDirection> _grid = new(0, 0);
     private GridVector _coordinateVector;
 
     public MainboardSection(Grid<GridDirection> mainboard, GridCoordinate startCoordinate)
     {
-        FillCoordinates(mainboard, startCoordinate, out var exitPositions);
+        FillCoordinates(mainboard, startCoordinate);
         FillGrid();
-        FillLayouts(mainboard, exitPositions);
     }
 
     public void ApplyLayout(Grid<GridDirection> mainboard, int layoutIndex)
@@ -25,11 +25,11 @@ internal class MainboardSection
         }
     }
 
-    private void FillCoordinates(Grid<GridDirection> mainboard, GridCoordinate startCoordinate, out List<GridPosition> exitPositions)
+    private void FillCoordinates(Grid<GridDirection> mainboard, GridCoordinate startCoordinate)
     {
         var visited = new HashSet<GridCoordinate>();
 
-        exitPositions = new List<GridPosition>();
+        var exitPositions = new List<GridPosition>();
         var sectionCoordinates = new List<GridCoordinate>();
         var queue = new Queue<GridCoordinate>([startCoordinate]);
 
@@ -60,6 +60,7 @@ internal class MainboardSection
         }
 
         Coordinates = sectionCoordinates;
+        ExitPositions = exitPositions;
     }
 
     private void FillGrid()
@@ -82,9 +83,9 @@ internal class MainboardSection
         }
     }
 
-    private void FillLayouts(Grid<GridDirection> mainboard, List<GridPosition> exitPositions)
+    public void FillLayouts(Grid<GridDirection> mainboard)
     {
-        var sectionExitPositions = exitPositions
+        var sectionExitPositions = ExitPositions
             .Select(position => new GridPosition(position.Coordinate - _coordinateVector, position.Direction))
             .OrderBy(position => position.Coordinate.ManhattanDistanceTo(GridCoordinate.Zero))
             .ToList();

@@ -40,45 +40,48 @@ public class Day09PuzzleSolver : IPuzzleSolver
 
         var mainboardSections = new List<MainboardSection>();
 
-        do
+        var visitedCoordinates = new HashSet<GridCoordinate>();
+
+        foreach (var mainGridCell in mainboard)
         {
-            mainboardSections.Clear();
-
-            var visitedCoordinates = new HashSet<GridCoordinate>();
-
-            foreach (var mainGridCell in mainboard)
+            if (mainGridCell.Object != GridDirection.AllSides || visitedCoordinates.Contains(mainGridCell.Coordinate))
             {
-                if (mainGridCell.Object != GridDirection.AllSides || visitedCoordinates.Contains(mainGridCell.Coordinate))
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                var mainboardSection = new MainboardSection(mainboard, mainGridCell.Coordinate);
+            var mainboardSection = new MainboardSection(mainboard, mainGridCell.Coordinate);
+            mainboardSections.Add(mainboardSection);
+
+            foreach (var coordinate in mainboardSection.Coordinates)
+            {
+                visitedCoordinates.Add(coordinate);
+            }
+        }
+
+        while (mainboardSections.Count != 0)
+        {
+            var newMainboardSections = new List<MainboardSection>();
+
+            foreach (var mainboardSection in mainboardSections.OrderBy(x => x.ExitPositions.Count))
+            {
+                mainboardSection.FillLayouts(mainboard);
                 if (mainboardSection.Layouts.Count == 0)
                 {
                     throw new InvalidOperationException("No layouts.");
                 }
-                else
-                {
-                    mainboardSections.Add(mainboardSection);
-                }
-
-                foreach (var coordinate in mainboardSection.Coordinates)
-                {
-                    visitedCoordinates.Add(coordinate);
-                }
-            }
-
-            foreach (var mainboardSection in mainboardSections)
-            {
-                if (mainboardSection.Layouts.Count == 1)
+                else if (mainboardSection.Layouts.Count == 1)
                 {
                     // Fill the mainboard grid
                     mainboardSection.ApplyLayout(mainboard, 0);
                 }
+                else
+                {
+                    newMainboardSections.Add(mainboardSection);
+                }
             }
+
+            mainboardSections = newMainboardSections;
         }
-        while (mainboardSections.Count != 0);
 
         var answer = CalculateMicroseconds(mainboard);
 
