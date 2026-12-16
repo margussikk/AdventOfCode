@@ -34,28 +34,12 @@ public class Day05PuzzleSolver : IPuzzleSolver
     {
         var values = new HashSet<int>();
 
-        var visitedStates = new HashSet<(long, string)>();
-
-        var queue = new Queue<State>();
-
-        foreach (var button in _buttons)
+        var queue = new Queue<int>([0]);
+        while (queue.TryDequeue(out var value))
         {
-            queue.Enqueue(new State(0, button));
-        }
-
-        while (queue.TryDequeue(out var state))
-        {
-            if (!visitedStates.Add((state.Value, $"{state.Button}")))
+            foreach (var newValue in _buttons.Select(button => button.Press(value, true)).Where(values.Add))
             {
-                continue;
-            }
-
-            values.Add(state.Value);
-
-            var newValue = state.Button.Press(state.Value, true);
-            foreach (var button in _buttons)
-            {
-                queue.Enqueue(new State(newValue, button));
+                queue.Enqueue(newValue);
             }
         }
 
@@ -80,6 +64,4 @@ public class Day05PuzzleSolver : IPuzzleSolver
             }
         }
     }
-
-    private sealed record State(int Value, Button Button);
 }
