@@ -40,15 +40,28 @@ public class Day08PuzzleSolver : IPuzzleSolver
         return new PuzzleAnswer(answer, "kpsctvwsckbtvwps");
     }
 
-    private static long GetNewIndex(int seedLength, long index)
+    private static long GetNewIndex(int seedLength, long indexMinusSeed)
     {
         // ax^2 + bx + c = 0
         // x = (-b + sqrt(b^2 -4ac)) / 2a
-        var step = Convert.ToInt64(Math.Ceiling((-1 + Math.Sqrt(1 + 8 * index)) / 2));
+        var step = Convert.ToInt64(Math.Ceiling((-1 + Math.Sqrt(1 + 8 * indexMinusSeed)) / 2));
 
         var sequenceSum = step * (step + 1) / 2;
 
-        return sequenceSum - seedLength - index + step;
+        return sequenceSum - seedLength - indexMinusSeed + step;
+    }
+
+    private static char GetLetterAtIndex(string seed, long index)
+    {
+        var indexMinusSeed = index - seed.Length;
+        while (indexMinusSeed > 0)
+        {
+            indexMinusSeed = GetNewIndex(seed.Length, indexMinusSeed);
+        }
+
+        var realIndex = indexMinusSeed + seed.Length - 1;
+
+        return seed[(int)realIndex];
     }
 
     private static string ExtendSeed(string seed, int length)
@@ -68,18 +81,5 @@ public class Day08PuzzleSolver : IPuzzleSolver
         }
 
         return seed;
-    }
-
-    private static char GetLetterAtIndex(string seed, long index)
-    {
-        index = index - seed.Length;
-        while (index > 0)
-        {
-            index = GetNewIndex(seed.Length, index);
-        }
-
-        var realIndex = index + seed.Length - 1;
-
-        return seed[(int)realIndex];
     }
 }
