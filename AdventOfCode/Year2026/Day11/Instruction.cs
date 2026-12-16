@@ -11,21 +11,20 @@ internal class Instruction
 
     public long CalculateNextValue(long value)
     {
-        if (Condition == InstructionCondition.NoCondition ||
-            (Condition == InstructionCondition.GreaterThan && value > ConditionArgument) ||
-            (Condition == InstructionCondition.LessThan && value < ConditionArgument))
+        if ((Condition == InstructionCondition.GreaterThan && value <= ConditionArgument) ||
+            (Condition == InstructionCondition.LessThan && value >= ConditionArgument))
         {
-            if (Operation == InstructionOperation.AddTo)
-            {
-                return value + Argument;
-            }
-            else
-            {
-                return Argument - value;
-            }
+            return value;
         }
 
-        return value;
+        if (Operation == InstructionOperation.AddTo)
+        {
+            return value + Argument;
+        }
+        else
+        {
+            return Argument - value;
+        }
     }
 
     public NumberRange<long>[] CalculatePreviousValueRanges(NumberRange<long> valueRange)
@@ -107,7 +106,6 @@ internal class Instruction
         {
             instruction.Operation = InstructionOperation.AddTo;
             instruction.Argument = long.Parse(parts[4]);
-
         }
         else
         {

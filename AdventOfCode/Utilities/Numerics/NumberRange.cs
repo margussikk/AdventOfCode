@@ -88,29 +88,27 @@ internal readonly struct NumberRange<T>(T start, T end) : IEnumerable<T> where T
             return numberRanges;
         }
 
-        var stack = new Stack<NumberRange<T>>();
+        var orderedRanges = numberRanges.OrderBy(r => r.Start).ToList();
 
-        var sortedRanges = numberRanges.OrderBy(r => r.Start).ToArray();
-        stack.Push(sortedRanges[0]);
+        var mergedRanges = new List<NumberRange<T>> { orderedRanges[0] };
 
-        foreach (var currentRange in sortedRanges.Skip(1))
+        foreach(var currentRange in orderedRanges.Skip(1))
         {
-            var lastRange = stack.Pop();
+            var lastRange = mergedRanges[^1];
 
             if (lastRange.IsOverlapped(currentRange) || lastRange.End + T.One == currentRange.Start)
             {
                 var max = T.Max(lastRange.End, currentRange.End);
                 var newLastRange = new NumberRange<T>(lastRange.Start, max);
 
-                stack.Push(newLastRange);
+                mergedRanges[^1] = newLastRange;
             }
             else
             {
-                stack.Push(lastRange);
-                stack.Push(currentRange);
+                mergedRanges.Add(currentRange);
             }
         }
 
-        return [.. stack.OrderBy(r => r.Start)];
+        return [.. mergedRanges];
     }
 }
