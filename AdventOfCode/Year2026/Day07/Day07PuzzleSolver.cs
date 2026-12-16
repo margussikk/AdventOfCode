@@ -8,7 +8,7 @@ namespace AdventOfCode.Year2026.Day07;
 [Puzzle(2026, 7, "Lava Flows")]
 public class Day07PuzzleSolver : IPuzzleSolver
 {
-    private IEnumerable<LocationInstruction> _locationInstructions = [];
+    private IReadOnlyList<LocationInstruction> _locationInstructions = [];
 
     public void ParseInput(string[] inputLines)
     {
@@ -125,8 +125,9 @@ public class Day07PuzzleSolver : IPuzzleSolver
 
         var answerIndex = variableIndexes["X"];
 
-        var xMatrix = new Matrix(variableIndexes.Count, variableIndexes.Count + 1);
-        var yMatrix = new Matrix(variableIndexes.Count, variableIndexes.Count + 1);
+        var matrix = new Matrix(_locationInstructions.Count, variableIndexes.Count + 2);
+        var xConstantColumnIndex = variableIndexes.Count;
+        var yConstantColumnIndex = variableIndexes.Count + 1;
 
         foreach (var (instruction, row) in _locationInstructions.Select((item, index) => (item, index)))
         {
@@ -135,43 +136,38 @@ public class Day07PuzzleSolver : IPuzzleSolver
                 case ExactLocationInstruction exactLocationInstruction:
                     {
                         var column = variableIndexes[exactLocationInstruction.Name];
-                        xMatrix[row, column] = new(1L);
-                        yMatrix[row, column] = new(1L);
 
-                        xMatrix[row, xMatrix.LastColumnIndex] = new(exactLocationInstruction.Coordinate.X);
-                        yMatrix[row, yMatrix.LastColumnIndex] = new(exactLocationInstruction.Coordinate.Y);
+                        matrix[row, column] = new(1L);
+                        matrix[row, xConstantColumnIndex] = new(exactLocationInstruction.Coordinate.X);
+                        matrix[row, yConstantColumnIndex] = new(exactLocationInstruction.Coordinate.Y);
+
                         break;
                     }
                 case RelativeLocationInstruction relativeLocationInstruction:
                     {
                         var column1 = variableIndexes[relativeLocationInstruction.Name];
-                        xMatrix[row, column1] = new(1L);
-                        yMatrix[row, column1] = new(1L);
+                        matrix[row, column1] = new(1L);
 
                         var column2 = variableIndexes[relativeLocationInstruction.OtherName];
-                        xMatrix[row, column2] = new(-1L);
-                        yMatrix[row, column2] = new(-1L);
+                        matrix[row, column2] = new(-1L);
 
-                        xMatrix[row, xMatrix.LastColumnIndex] = new(relativeLocationInstruction.Vector.DX);
-                        yMatrix[row, yMatrix.LastColumnIndex] = new(relativeLocationInstruction.Vector.DY);
+                        matrix[row, xConstantColumnIndex] = new(relativeLocationInstruction.Vector.DX);
+                        matrix[row, yConstantColumnIndex] = new(relativeLocationInstruction.Vector.DY);
                         break;
                     }
                 case BetweenLocationInstruction betweenLocationInstruction:
                     {
                         var column1 = variableIndexes[betweenLocationInstruction.NameA];
-                        xMatrix[row, column1] = new(1L);
-                        yMatrix[row, column1] = new(1L);
+                        matrix[row, column1] = new(1L);
 
                         var column2 = variableIndexes[betweenLocationInstruction.Name];
-                        xMatrix[row, column2] = new(-2L);
-                        yMatrix[row, column2] = new(-2L);
+                        matrix[row, column2] = new(-2L);
 
                         var column3 = variableIndexes[betweenLocationInstruction.NameB];
-                        xMatrix[row, column3] = new(1L);
-                        yMatrix[row, column3] = new(1L);
+                        matrix[row, column3] = new(1L);
 
-                        xMatrix[row, xMatrix.LastColumnIndex] = new(0);
-                        yMatrix[row, yMatrix.LastColumnIndex] = new(0);
+                        matrix[row, xConstantColumnIndex] = new(0);
+                        matrix[row, yConstantColumnIndex] = new(0);
                     }
                     break;
                 default:
@@ -179,11 +175,10 @@ public class Day07PuzzleSolver : IPuzzleSolver
             }
         }
 
-        xMatrix.TransformToReducedRowEchelonForm();
-        yMatrix.TransformToReducedRowEchelonForm();
+        matrix.TransformToReducedRowEchelonForm(2);
 
-        var x = xMatrix.GetLinearEquations()[answerIndex].Expression.GetConstant();
-        var y = yMatrix.GetLinearEquations()[answerIndex].Expression.GetConstant();
+        var x = matrix.GetLinearEquations(2, 0)[answerIndex].Expression.GetConstant();
+        var y = matrix.GetLinearEquations(2, 1)[answerIndex].Expression.GetConstant();
 
         var answer = $"{x},{y}";
 

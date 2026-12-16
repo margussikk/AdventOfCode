@@ -40,7 +40,7 @@ public class Day03PuzzleSolver : IPuzzleSolver
         {
             var vector = pair.Second - pair.First;
 
-            if (onlyGridAligned &&  vector.DRow != 0 && vector.DColumn != 0)
+            if (onlyGridAligned && vector.DRow != 0 && vector.DColumn != 0)
             {
                 continue;
             }

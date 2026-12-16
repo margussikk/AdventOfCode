@@ -46,13 +46,13 @@ internal class Matrix
         set => _array[row, column] = value;
     }
 
-    public void TransformToReducedRowEchelonForm()
+    public void TransformToReducedRowEchelonForm(int constantColumns = 1)
     {
         // Gauss-Jordan Elimination 
         var currentColumn = 0;
         for (var currentRow = 0; currentRow <= LastRowIndex; currentRow++)
         {
-            for (; currentColumn < LastColumnIndex; currentColumn++)
+            for (; currentColumn <= LastColumnIndex - constantColumns; currentColumn++)
             {
                 // Swap rows
                 var swapRow = -1;
@@ -100,16 +100,18 @@ internal class Matrix
         }
     }
 
-    public IReadOnlyList<LinearEquation> GetLinearEquations()
+    public IReadOnlyList<LinearEquation> GetLinearEquations(int constantColumns = 1, int constantIndex = 0)
     {
         var equations = Enumerable.Range(0, Width - 1)
             .Select(x => new LinearEquation(x))
             .ToArray();
 
+        var constantColumnIndex = Width - constantColumns + constantIndex;
+
         for (var row = 0; row <= LastRowIndex; row++)
         {
-            var variableColumn = FindNonZeroColumnIndex(row);
-            if (variableColumn < 0 || variableColumn == LastColumnIndex)
+            var variableColumn = FindNonZeroColumnIndex(row, constantColumns);
+            if (variableColumn < 0)
             {
                 continue;
             }
@@ -120,9 +122,10 @@ internal class Matrix
 
             var startColumn = variableColumn + 1;
             var linearTerms = Enumerable
-                .Range(startColumn, Width - startColumn)
+                .Range(startColumn, Width - constantColumns - startColumn)
+                .Append(constantColumnIndex)
                 .Where(column => this[row, column] != RationalNumber.Zero)
-                .Select(column => column == LastColumnIndex
+                .Select(column => column == constantColumnIndex
                     ? new LinearTerm
                     {
                         Coefficient = this[row, column]
@@ -142,9 +145,9 @@ internal class Matrix
         return equations;
     }
 
-    private int FindNonZeroColumnIndex(int row)
+    private int FindNonZeroColumnIndex(int row, int constantColumns)
     {
-        for (var column = 0; column <= LastColumnIndex; column++)
+        for (var column = 0; column <= LastColumnIndex - constantColumns; column++)
         {
             if (this[row, column] != RationalNumber.Zero)
             {
