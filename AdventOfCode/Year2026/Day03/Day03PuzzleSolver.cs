@@ -7,12 +7,15 @@ namespace AdventOfCode.Year2026.Day03;
 [Puzzle(2026, 3, "Foggy Forest")]
 public class Day03PuzzleSolver : IPuzzleSolver
 {
-    private HashSet<GridCoordinate> _treeCoordinates = [];
+    private Grid<bool> _grid = new(0, 0);
+    private IEnumerable<GridCoordinate> _treeCoordinates = [];
 
     public void ParseInput(string[] inputLines)
     {
-        _treeCoordinates = [.. inputLines
-            .SelectToGrid(c => c == '#')
+        _grid = inputLines
+            .SelectToGrid(c => c == '#');
+
+        _treeCoordinates = [.. _grid
             .Where(cell => cell.Object)
             .Select(cell => cell.Coordinate)];
     }
@@ -35,22 +38,21 @@ public class Day03PuzzleSolver : IPuzzleSolver
 
         foreach (var pair in _treeCoordinates.Pairs())
         {
-            var rowDiff = pair.Second.Row - pair.First.Row;
-            var columnDiff = pair.Second.Column - pair.First.Column;
+            var vector = pair.Second - pair.First;
 
-            if (onlyGridAligned && rowDiff != 0 && columnDiff != 0)
+            if (onlyGridAligned &&  vector.DRow != 0 && vector.DColumn != 0)
             {
                 continue;
             }
 
-            var thirdCoordinate = new GridCoordinate(pair.First.Row + columnDiff, pair.First.Column - rowDiff);
-            if (!_treeCoordinates.Contains(thirdCoordinate))
+            var thirdCoordinate = new GridCoordinate(pair.First.Row + vector.DColumn, pair.First.Column - vector.DRow);
+            if (!_grid.InBounds(thirdCoordinate) || !_grid[thirdCoordinate])
             {
                 continue;
             }
 
-            var fourthCoordinate = new GridCoordinate(pair.Second.Row + columnDiff, pair.Second.Column - rowDiff);
-            if (!_treeCoordinates.Contains(fourthCoordinate))
+            var fourthCoordinate = new GridCoordinate(pair.Second.Row + vector.DColumn, pair.Second.Column - vector.DRow);
+            if (!_grid.InBounds(fourthCoordinate) || !_grid[fourthCoordinate])
             {
                 continue;
             }
