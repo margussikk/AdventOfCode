@@ -1,39 +1,39 @@
 using AdventOfCode.Framework.Puzzle;
 using AdventOfCode.Utilities.Extensions;
-using AdventOfCode.Utilities.Graph;
+using AdventOfCode.Utilities.GraphTheory;
 
 namespace AdventOfCode.Year2024.Day23;
 
 [Puzzle(2024, 23, "LAN Party")]
 public class Day23PuzzleSolver : IPuzzleSolver
 {
-    private IReadOnlyDictionary<string, GraphVertex> _vertices = new Dictionary<string, GraphVertex>();
+    private IEnumerable<GraphVertex<object>> _vertices = [];
 
     public void ParseInput(string[] inputLines)
     {
-        var graphBuilder = new GraphBuilder();
+        var graph = new Graph<object>();
 
         foreach (var line in inputLines)
         {
             var splits = line.Split('-');
-            graphBuilder.AddConnection(splits[0], GraphVertexPort.Any, splits[1], GraphVertexPort.Any, 0);
+            graph.AddBidirectionalConnection(splits[0], splits[1]);
         }
 
-        _vertices = graphBuilder.Vertices;
+        _vertices = graph.Vertices;
     }
 
     public PuzzleAnswer GetPartOneAnswer()
     {
         var sets = new HashSet<(string, string, string)>();
 
-        foreach (var vertexKvp in _vertices)
+        foreach (var vertex in _vertices)
         {
-            foreach (var pair in vertexKvp.Value.AdjacentVertices().Pairs())
+            foreach (var pair in vertex.AdjacentVertices.Pairs())
             {
-                if (pair.First.AdjacentVertices().Any(x => x.Name == pair.Second.Name) &&
-                    (vertexKvp.Key[0] == 't' || pair.First.Name[0] == 't' || pair.Second.Name[0] == 't'))
+                if (pair.First.AdjacentVertices.Any(x => x.Name == pair.Second.Name) &&
+                    (vertex.Name[0] == 't' || pair.First.Name[0] == 't' || pair.Second.Name[0] == 't'))
                 {
-                    var set = new string[] { vertexKvp.Key, pair.First.Name, pair.Second.Name }
+                    var set = new string[] { vertex.Name, pair.First.Name, pair.Second.Name }
                         .Order(StringComparer.InvariantCulture)
                         .ToList();
 
@@ -47,7 +47,7 @@ public class Day23PuzzleSolver : IPuzzleSolver
 
     public PuzzleAnswer GetPartTwoAnswer()
     {
-        var cliques = BronKerbosch.FindCliques([], _vertices.Values.ToList(), []);
+        var cliques = BronKerbosch.FindCliques([], _vertices.ToList(), []);
 
         var clique = cliques.OrderByDescending(x => x.Count).First();
 

@@ -1,6 +1,6 @@
 ﻿using AdventOfCode.Framework.Puzzle;
 using AdventOfCode.Utilities.Extensions;
-using AdventOfCode.Utilities.Graph;
+using AdventOfCode.Utilities.GraphTheory;
 using AdventOfCode.Utilities.GridSystem;
 
 namespace AdventOfCode.Year2023.Day23;
@@ -8,9 +8,9 @@ namespace AdventOfCode.Year2023.Day23;
 [Puzzle(2023, 23, "A Long Walk")]
 public class Day23PuzzleSolver : IPuzzleSolver
 {
-    private GraphVertex? _startVertex;
-
-    private GraphVertex? _endVertex;
+    private GridCoordinate _startCoordinate;
+    private GridCoordinate _endCoordinate;
+    private Graph<object> _graph = new();
 
     public void ParseInput(string[] inputLines)
     {
@@ -35,10 +35,7 @@ public class Day23PuzzleSolver : IPuzzleSolver
             break;
         }
 
-        if (startCoordinate is null)
-        {
-            throw new InvalidOperationException("Failed to find start");
-        }
+        _startCoordinate = startCoordinate ?? throw new InvalidOperationException("Failed to find start");      
 
         // End
         GridCoordinate? endCoordinate = null;
@@ -50,54 +47,54 @@ public class Day23PuzzleSolver : IPuzzleSolver
             break;
         }
 
-        if (endCoordinate is null)
-        {
-            throw new InvalidOperationException("Failed to find end");
-        }
+        _endCoordinate = endCoordinate ?? throw new InvalidOperationException("Failed to find end");
 
         // Build graph
-        var graphBuilder = BuildGraph(tiles, startCoordinate.Value, endCoordinate.Value);
-
-        _startVertex = graphBuilder.Vertices[startCoordinate.Value.ToString()];
-        _endVertex = graphBuilder.Vertices[endCoordinate.Value.ToString()];
+        _graph = BuildGraph(tiles, startCoordinate.Value, endCoordinate.Value);
     }
 
     public PuzzleAnswer GetPartOneAnswer()
     {
-        var answer = GetLongestPath(false);
+        var startVertex= _graph.Vertex(_startCoordinate.ToString());
+        var endVertex = _graph.Vertex(_endCoordinate.ToString());
+
+        var answer = GetLongestPath(startVertex, endVertex);
 
         return new PuzzleAnswer(answer, 2170);
     }
 
     public PuzzleAnswer GetPartTwoAnswer()
     {
-        var answer = GetLongestPath(true);
+        var newGraph = new Graph<object>();
+
+        foreach(var vertex in _graph.Vertices)
+        {
+            foreach(var edge in vertex.Edges)
+            {
+                newGraph.AddBidirectionalConnection(edge.Source.Vertex.Name, edge.Target.Vertex.Name, edge.Weight);
+            }
+        }
+
+        var startVertex = newGraph.Vertex(_startCoordinate.ToString());
+        var endVertex = newGraph.Vertex(_endCoordinate.ToString());
+
+        var answer = GetLongestPath(startVertex, endVertex);
 
         return new PuzzleAnswer(answer, 6502);
     }
 
-    private int GetLongestPath(bool ignoreSlopes)
+    private static int GetLongestPath(GraphVertex<object> startVertex, GraphVertex<object> endVertex)
     {
         var longestPath = 0;
 
-        if (_startVertex == null)
-        {
-            throw new InvalidOperationException("Start vertex is null");
-        }
-
-        if (_endVertex == null)
-        {
-            throw new InvalidOperationException("End vertex is null");
-        }
-
         var vertexHikers = new Stack<VertexHiker>();
 
-        var vertexHiker = new VertexHiker(_startVertex, 0, 0);
+        var vertexHiker = new VertexHiker(startVertex, 0, 0L);
         vertexHikers.Push(vertexHiker);
 
         while (vertexHikers.TryPop(out vertexHiker))
         {
-            if (vertexHiker.CurrentVertex == _endVertex)
+            if (vertexHiker.CurrentVertex == endVertex)
             {
                 longestPath = int.Max(longestPath, vertexHiker.Distance);
                 continue;
@@ -111,11 +108,9 @@ public class Day23PuzzleSolver : IPuzzleSolver
 
             vertexHiker.VisitedBitMask |= bitmask;
 
-            foreach (var edge in vertexHiker.CurrentVertex.Edges.Where(e => e.SourceVertex == vertexHiker.CurrentVertex || ignoreSlopes))
+            foreach (var edge in vertexHiker.CurrentVertex.Edges)
             {
-                var destinationVertex = edge.SourceVertex == vertexHiker.CurrentVertex ? edge.DestinationVertex : edge.SourceVertex;
-
-                var newVertexHiker = new VertexHiker(destinationVertex, vertexHiker.Distance + edge.Weight, vertexHiker.VisitedBitMask);
+                var newVertexHiker = new VertexHiker(edge.Target.Vertex, vertexHiker.Distance + edge.Weight, vertexHiker.VisitedBitMask);
                 vertexHikers.Push(newVertexHiker);
             }
         }
@@ -123,14 +118,14 @@ public class Day23PuzzleSolver : IPuzzleSolver
         return longestPath;
     }
 
-    private static GraphBuilder BuildGraph(Grid<Tile> tiles, GridCoordinate startCoordinate, GridCoordinate endCoordinate)
+    private static Graph<object> BuildGraph(Grid<Tile> tiles, GridCoordinate startCoordinate, GridCoordinate endCoordinate)
     {
-        var hikeGraphBuilder = new GraphBuilder();
+        var graph = new Graph<object>();
 
         var vertexCoordinates = tiles
             .Where(cell => cell.Coordinate == startCoordinate ||
-                        cell.Coordinate == endCoordinate ||
-                        (cell.Object != Tile.Forest && tiles.SideNeighbors(cell.Coordinate).Count(c => c.Object != Tile.Forest) > 2))
+                cell.Coordinate == endCoordinate ||
+                (cell.Object != Tile.Forest && tiles.SideNeighbors(cell.Coordinate).Count(c => c.Object != Tile.Forest) > 2))
             .Select(x => x.Coordinate)
             .ToHashSet();
 
@@ -163,12 +158,12 @@ public class Day23PuzzleSolver : IPuzzleSolver
                         (hiker.Direction == GridDirection.Right && entranceTileType is Tile.SlopeRight))
                     {
                         // Source and destination are in correct order.
-                        hikeGraphBuilder.AddConnection(hiker.StartCoordinate.ToString(), GraphVertexPort.Any, hiker.Coordinate.ToString(), GraphVertexPort.Any, hiker.Steps);
+                        graph.AddUnidirectionalConnection(hiker.StartCoordinate.ToString(), hiker.Coordinate.ToString(), hiker.Steps);
                     }
                     else
                     {
                         // Source and destination are reversed. Swap coordinates.
-                        hikeGraphBuilder.AddConnection(hiker.Coordinate.ToString(), GraphVertexPort.Any, hiker.StartCoordinate.ToString(), GraphVertexPort.Any, hiker.Steps);
+                        graph.AddUnidirectionalConnection(hiker.Coordinate.ToString(), hiker.StartCoordinate.ToString(), hiker.Steps);
                     }
 
                     foreach (var neighborCell in tiles.SideNeighbors(hiker.Coordinate).Where(c => c.Object != Tile.Forest))
@@ -205,6 +200,6 @@ public class Day23PuzzleSolver : IPuzzleSolver
             }
         }
 
-        return hikeGraphBuilder;
+        return graph;
     }
 }

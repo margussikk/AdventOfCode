@@ -1,34 +1,37 @@
 using AdventOfCode.Framework.Puzzle;
-using AdventOfCode.Utilities.Graph;
+using AdventOfCode.Utilities.GraphTheory;
 
 namespace AdventOfCode.Year2015.Day09;
 
 [Puzzle(2015, 9, "All in a Single Night")]
 public class Day09PuzzleSolver : IPuzzleSolver
 {
-    private readonly GraphBuilder _graphBuilder = new();
+    private readonly Graph<object> _graph = new();
+    private int _allVerticesBitMask = 0;
 
     public void ParseInput(string[] inputLines)
     {
         foreach (var line in inputLines)
         {
             var parts = line.Split(' ');
-            _graphBuilder.AddConnection(parts[0], GraphVertexPort.Any, parts[2], GraphVertexPort.Any, int.Parse(parts[4]));
+            _graph.AddBidirectionalConnection(parts[0], parts[2], int.Parse(parts[4]));
+        }
+
+        foreach (var vertex in _graph.Vertices)
+        {
+            _allVerticesBitMask |= 1 << vertex.Id;
         }
     }
 
     public PuzzleAnswer GetPartOneAnswer()
     {
-        var visitedAllBitMask = 0;
-
         var queue = new PriorityQueue<State, int>();
-        foreach (var vertex in _graphBuilder.Vertices.Values)
+        foreach (var vertex in _graph.Vertices)
         {
             var state = new State(vertex, 0)
             {
                 VisitedBitMask = 1 << vertex.Id
             };
-            visitedAllBitMask |= state.VisitedBitMask;
 
             queue.Enqueue(state, state.Distance);
         }
@@ -37,7 +40,7 @@ public class Day09PuzzleSolver : IPuzzleSolver
 
         while (queue.TryDequeue(out var state, out _))
         {
-            if (state.VisitedBitMask == visitedAllBitMask)
+            if (state.VisitedBitMask == _allVerticesBitMask)
             {
                 answer = state.Distance;
                 break;
@@ -45,12 +48,10 @@ public class Day09PuzzleSolver : IPuzzleSolver
 
             foreach (var edge in state.CurrentVertex.Edges)
             {
-                var destinationVertex = edge.SourceVertex == state.CurrentVertex ? edge.DestinationVertex : edge.SourceVertex;
-
-                var bitmask = 1 << destinationVertex.Id;
+                var bitmask = 1 << edge.Target.Vertex.Id;
                 if ((state.VisitedBitMask & bitmask) != 0) continue;
 
-                var nextState = new State(destinationVertex, state.Distance + edge.Weight)
+                var nextState = new State(edge.Target.Vertex, state.Distance + edge.Weight)
                 {
                     VisitedBitMask = state.VisitedBitMask | bitmask
                 };
@@ -64,16 +65,13 @@ public class Day09PuzzleSolver : IPuzzleSolver
 
     public PuzzleAnswer GetPartTwoAnswer()
     {
-        var visitedAllBitMask = 0;
-
         var queue = new Queue<State>();
-        foreach (var vertex in _graphBuilder.Vertices.Values)
+        foreach (var vertex in _graph.Vertices)
         {
             var state = new State(vertex, 0)
             {
                 VisitedBitMask = 1 << vertex.Id
             };
-            visitedAllBitMask |= state.VisitedBitMask;
 
             queue.Enqueue(state);
         }
@@ -82,7 +80,7 @@ public class Day09PuzzleSolver : IPuzzleSolver
 
         while (queue.TryDequeue(out var state))
         {
-            if (state.VisitedBitMask == visitedAllBitMask)
+            if (state.VisitedBitMask == _allVerticesBitMask)
             {
                 answer = int.Max(answer, state.Distance);
                 continue;
@@ -90,12 +88,10 @@ public class Day09PuzzleSolver : IPuzzleSolver
 
             foreach (var edge in state.CurrentVertex.Edges)
             {
-                var destinationVertex = edge.SourceVertex == state.CurrentVertex ? edge.DestinationVertex : edge.SourceVertex;
-
-                var bitmask = 1 << destinationVertex.Id;
+                var bitmask = 1 << edge.Target.Vertex.Id;
                 if ((state.VisitedBitMask & bitmask) != 0) continue;
 
-                var nextState = new State(destinationVertex, state.Distance + edge.Weight)
+                var nextState = new State(edge.Target.Vertex, state.Distance + edge.Weight)
                 {
                     VisitedBitMask = state.VisitedBitMask | bitmask
                 };

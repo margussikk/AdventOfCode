@@ -1,5 +1,5 @@
 using AdventOfCode.Framework.Puzzle;
-using AdventOfCode.Utilities.Graph;
+using AdventOfCode.Utilities.GraphTheory;
 using System.Text.RegularExpressions;
 
 namespace AdventOfCode.Year2022.Day16;
@@ -14,7 +14,7 @@ public partial class Day16PuzzleSolver : IPuzzleSolver
         var valves = new List<Valve>();
         var valveId = 0;
 
-        var graphBuilder = new GraphBuilder();
+        var graph = new Graph<object>();
         foreach (var line in inputLines)
         {
             var matches = InputLineRegex().Matches(line);
@@ -39,11 +39,11 @@ public partial class Day16PuzzleSolver : IPuzzleSolver
             var leadsToValveNames = match.Groups[3].Value.Split(", ");
             foreach (var leadsToValveName in leadsToValveNames)
             {
-                graphBuilder.AddConnection(currentValveName, GraphVertexPort.Any, leadsToValveName, GraphVertexPort.Any, 1);
+                graph.AddBidirectionalConnection(currentValveName, leadsToValveName, 1);
             }
         }
 
-        Collapse(valves, graphBuilder.Vertices.Values.ToList());
+        Collapse(valves, [.. graph.Vertices]);
         _valves = valves.ToDictionary(x => x.Name);
     }
 
@@ -119,7 +119,7 @@ public partial class Day16PuzzleSolver : IPuzzleSolver
         }
     }
 
-    private static void Collapse(List<Valve> valves, IReadOnlyList<GraphVertex> vertices)
+    private static void Collapse(List<Valve> valves, IReadOnlyList<GraphVertex<object>> vertices)
     {
         var distances = GraphFunctions.FloydWarshallAlgorithm(vertices);
 

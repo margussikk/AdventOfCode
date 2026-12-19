@@ -1,25 +1,25 @@
 using AdventOfCode.Framework.Puzzle;
-using AdventOfCode.Utilities.Graph;
+using AdventOfCode.Utilities.GraphTheory;
 
 namespace AdventOfCode.Year2021.Day12;
 
 [Puzzle(2021, 12, "Passage Pathing")]
 public class Day12PuzzleSolver : IPuzzleSolver
 {
-    private GraphVertex _startVertex = new(0, string.Empty);
+    private GraphVertex<object> _startVertex = new(0, string.Empty);
 
     public void ParseInput(string[] inputLines)
     {
-        var graphBuilder = new GraphBuilder();
+        var graph = new Graph<object>();
 
         foreach (var line in inputLines)
         {
             var splits = line.Split('-');
 
-            graphBuilder.AddConnection(splits[0], GraphVertexPort.Any, splits[1], GraphVertexPort.Any, 0);
+            graph.AddBidirectionalConnection(splits[0], splits[1]);
         }
 
-        _startVertex = graphBuilder.Vertices["start"];
+        _startVertex = graph.Vertex("start");
     }
 
     public PuzzleAnswer GetPartOneAnswer()
@@ -59,14 +59,14 @@ public class Day12PuzzleSolver : IPuzzleSolver
                 var vertexBitMask = 1L << caveWalker.CurrentVertex.Id;
                 if ((caveWalker.VisitedBitMask & vertexBitMask) == vertexBitMask)
                 {
-                    if (caveWalker.DuplicateSmallCaveAllowed)
+                    if (!caveWalker.DuplicateSmallCaveAllowed || caveWalker.CurrentVertex.Name == "start")
                     {
-                        caveWalker.DuplicateSmallCaveAllowed = false;
+                        continue;
                     }
                     else
                     {
                         // Visit the small cave only once
-                        continue;
+                        caveWalker.DuplicateSmallCaveAllowed = false;
                     }
                 }
 
@@ -75,10 +75,7 @@ public class Day12PuzzleSolver : IPuzzleSolver
 
             foreach (var edge in caveWalker.CurrentVertex.Edges)
             {
-                var destinationVertex = edge.SourceVertex == caveWalker.CurrentVertex ? edge.DestinationVertex : edge.SourceVertex;
-                if (destinationVertex.Name == "start") continue;
-
-                var newCaveWalker = new CaveWalker(destinationVertex, caveWalker.VisitedBitMask, caveWalker.DuplicateSmallCaveAllowed);
+                var newCaveWalker = new CaveWalker(edge.Target.Vertex, caveWalker.VisitedBitMask, caveWalker.DuplicateSmallCaveAllowed);
                 queue.Enqueue(newCaveWalker);
             }
         }

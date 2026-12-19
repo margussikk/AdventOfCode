@@ -1,17 +1,15 @@
 using AdventOfCode.Framework.Puzzle;
-using AdventOfCode.Utilities.Graph;
+using AdventOfCode.Utilities.GraphTheory;
 
 namespace AdventOfCode.Year2025.Day11;
 
 [Puzzle(2025, 11, "Reactor")]
 public class Day11PuzzleSolver : IPuzzleSolver
 {
-    private IReadOnlyDictionary<string, GraphVertex> _vertices = new Dictionary<string, GraphVertex>();
+    private readonly Graph<object> _graph = new();
 
     public void ParseInput(string[] inputLines)
     {
-        var graphBuilder = new GraphBuilder();
-
         foreach (var line in inputLines)
         {
             var parts = line.Split(':');
@@ -20,24 +18,22 @@ public class Day11PuzzleSolver : IPuzzleSolver
 
             foreach (var destinationName in destinationNames)
             {
-                graphBuilder.AddConnection(sourceName, GraphVertexPort.Any, destinationName, GraphVertexPort.Any, 0);
+                _graph.AddUnidirectionalConnection(sourceName, destinationName);
             }
         }
-
-        _vertices = graphBuilder.Vertices;
     }
 
     public PuzzleAnswer GetPartOneAnswer()
     {
-        var answer = Traverse([], _vertices["you"], "out");
+        var answer = Traverse([], _graph.Vertex("you"), "out");
 
         return new PuzzleAnswer(answer, 494);
     }
 
     public PuzzleAnswer GetPartTwoAnswer()
     {
-        var dacVertex = _vertices["dac"];
-        var fftVertex = _vertices["fft"];
+        var dacVertex = _graph.Vertex("dac");
+        var fftVertex = _graph.Vertex("fft");
 
         // Determine dac and fft order
         var checkpoint1Vertex = dacVertex;
@@ -56,13 +52,13 @@ public class Day11PuzzleSolver : IPuzzleSolver
             }
         }
 
-        answer *= Traverse([], _vertices["svr"], checkpoint1Vertex.Name);
+        answer *= Traverse([], _graph.Vertex("svr"), checkpoint1Vertex.Name);
         answer *= Traverse([], checkpoint2Vertex, "out");
 
         return new PuzzleAnswer(answer, 296006754704850L);
     }
 
-    private static long Traverse(Dictionary<string, long> cache, GraphVertex vertex, string outputVertexName)
+    private static long Traverse(Dictionary<string, long> cache, GraphVertex<object> vertex, string outputVertexName)
     {
         if (vertex.Name == outputVertexName)
         {
@@ -74,9 +70,9 @@ public class Day11PuzzleSolver : IPuzzleSolver
             return paths;
         }
 
-        foreach (var destinationVertex in vertex.Edges.Where(e => e.SourceVertex == vertex).Select(e => e.DestinationVertex))
+        foreach (var edge in vertex.Edges)
         {
-            paths += Traverse(cache, destinationVertex, outputVertexName);
+            paths += Traverse(cache, edge.Target.Vertex, outputVertexName);
         }
 
         cache[vertex.Name] = paths;

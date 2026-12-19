@@ -1,5 +1,5 @@
 using AdventOfCode.Framework.Puzzle;
-using AdventOfCode.Utilities.Graph;
+using AdventOfCode.Utilities.GraphTheory;
 using AdventOfCode.Utilities.GridSystem;
 using System.Diagnostics;
 
@@ -12,7 +12,7 @@ public class Day06PuzzleSolver : IPuzzleSolver
 
     public void ParseInput(string[] inputLines)
     {
-        var graphBuilder = new GraphBuilder();
+        var graph = new Graph<GridCoordinate?>();
 
         foreach (var line in inputLines)
         {
@@ -20,37 +20,38 @@ public class Day06PuzzleSolver : IPuzzleSolver
 
             foreach (var neighbor in parts.Skip(1))
             {
-                graphBuilder.AddConnection(parts[0], GraphVertexPort.Any, neighbor, GraphVertexPort.Any, 0);
-                graphBuilder.AddConnection(neighbor, GraphVertexPort.Any, parts[0], GraphVertexPort.Any, 0);
+                graph.AddBidirectionalConnection(parts[0], neighbor);
             }
         }
 
         var gridPosition = new GridPosition(GridCoordinate.Zero, GridDirection.Right);
 
-        var currentVertex = graphBuilder.Vertices.Values.FirstOrDefault(v => v.Edges.Count(e => e.SourceVertex == v) == 2);
+        var currentVertex = graph.Vertices.FirstOrDefault(v => v.Edges.Count() == 2);
         while (currentVertex is not null)
         {
             currentVertex.Object = gridPosition.Coordinate;
 
-            // Adjust edges ports
-            foreach (var edge in currentVertex.Edges.Where(e =>
-                (e.SourceVertex == currentVertex && e.SourceVertexPort == GraphVertexPort.Any) ||
-                (e.DestinationVertex == currentVertex && e.DestinationVertexPort == GraphVertexPort.Any)))
+            // Set edges ports (actually not need, but fill them for fun)
+            foreach (var edge in currentVertex.Edges.Where(e => 
+                e.Source.Vertex.Object.HasValue &&
+                e.Target.Vertex.Object.HasValue &&
+                e.Source.Port == GraphPort.Unspecified))
             {
-                if (edge.SourceVertex.Object is not GridCoordinate sourceCoordinate ||
-                    edge.DestinationVertex.Object is not GridCoordinate destinationCoordinate)
-                {
-                    continue;
-                }
+                var sourceCoordinate = edge.Source.Vertex.Object!.Value;
+                var targetCoordinate = edge.Target.Vertex.Object!.Value;
 
-                var directionToDestination = sourceCoordinate.DirectionToward(destinationCoordinate);
+                var directionToTarget = sourceCoordinate.DirectionToward(targetCoordinate);
 
-                edge.SourceVertexPort = MapGridDirectionToGraphVertexPort(directionToDestination);
-                edge.DestinationVertexPort = MapGridDirectionToGraphVertexPort(directionToDestination.Mirror());
+                edge.Source.Port = MapGridDirectionToGraphPort(directionToTarget);
+                edge.Target.Port = MapGridDirectionToGraphPort(directionToTarget.Mirror());
             }
 
             // Move to next vertex
-            var unprocessedVertices = currentVertex.Edges.Where(e => e.SourceVertex == currentVertex && e.DestinationVertex.Object is null).Select(e => e.DestinationVertex).ToList();
+            var unprocessedVertices = currentVertex.Edges
+                .Where(edge => edge.Target.Vertex.Object is null)
+                .Select(edge => edge.Target.Vertex)
+                .OrderBy(vertex => vertex.Edges.Count())
+                .ToList();
             if (unprocessedVertices.Count == 0)
             {
                 currentVertex = null;
@@ -62,13 +63,14 @@ public class Day06PuzzleSolver : IPuzzleSolver
             }
             else if (unprocessedVertices.Count == 2)
             {
-                currentVertex = unprocessedVertices.FirstOrDefault(vertex => vertex.Edges.Count(e => e.SourceVertex == vertex) == 2); // Corner or the grid
-                currentVertex ??= unprocessedVertices.FirstOrDefault(vertex => vertex.Edges.Count(e => e.SourceVertex == vertex) == 3); // Edge of the grid
-
-                if (currentVertex == null) // Middle of the grid
+                if (unprocessedVertices[0].Edges.Count() < 4) // 2 - corner of the grid, 3 - edge of the grid
+                {
+                    currentVertex = unprocessedVertices[0];
+                }
+                else // 4 - middle of the grid
                 {
                     var alreadyProcessedCoordinate = gridPosition.Move(1).TurnLeft().Move(1).Coordinate;
-                    currentVertex = unprocessedVertices.FirstOrDefault(vertex => vertex.Edges.Any(e => e.DestinationVertex.Object is GridCoordinate coordinate && coordinate == alreadyProcessedCoordinate));
+                    currentVertex = unprocessedVertices.FirstOrDefault(vertex => vertex.Edges.Any(edge => edge.Target.Vertex.Object == alreadyProcessedCoordinate));
                 }
 
                 gridPosition = gridPosition.Move(1);
@@ -79,18 +81,18 @@ public class Day06PuzzleSolver : IPuzzleSolver
             }
         }
 
-        if (graphBuilder.GetEdges().Any(e => e.SourceVertexPort == GraphVertexPort.Any || e.DestinationVertexPort == GraphVertexPort.Any))
+        if (graph.Edges.Any(edge => edge.Source.Port == GraphPort.Unspecified || edge.Target.Port == GraphPort.Unspecified))
         {
             throw new InvalidOperationException("Something went wrong with assigning edge vertice ports");
         }
 
-        var size = Convert.ToInt32(Math.Sqrt(graphBuilder.Vertices.Count));
+        var size = Convert.ToInt32(Math.Sqrt(graph.Vertices.Count()));
 
         _grid = new Grid<string>(size, size);
 
-        foreach (var vertex in graphBuilder.Vertices.Values)
+        foreach (var vertex in graph.Vertices)
         {
-            _grid[(GridCoordinate)vertex.Object!] = vertex.Name;
+            _grid[vertex.Object!.Value] = vertex.Name;
         }
     }
 
@@ -151,14 +153,14 @@ public class Day06PuzzleSolver : IPuzzleSolver
         return new PuzzleAnswer(answer, "38,52");
     }
 
-    private static GraphVertexPort MapGridDirectionToGraphVertexPort(GridDirection direction)
+    private static GraphPort MapGridDirectionToGraphPort(GridDirection direction)
     {
         return direction switch
         {
-            GridDirection.Up => GraphVertexPort.Top,
-            GridDirection.Right => GraphVertexPort.Right,
-            GridDirection.Down => GraphVertexPort.Bottom,
-            GridDirection.Left => GraphVertexPort.Left,
+            GridDirection.Up => GraphPort.Top,
+            GridDirection.Right => GraphPort.Right,
+            GridDirection.Down => GraphPort.Bottom,
+            GridDirection.Left => GraphPort.Left,
             _ => throw new ArgumentOutOfRangeException(nameof(direction), "Direction must be Up, Right, Down, or Left")
         };
     }

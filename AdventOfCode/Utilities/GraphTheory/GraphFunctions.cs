@@ -1,4 +1,4 @@
-﻿namespace AdventOfCode.Utilities.Graph;
+﻿namespace AdventOfCode.Utilities.GraphTheory;
 
 internal static class GraphFunctions
 {
@@ -7,7 +7,7 @@ internal static class GraphFunctions
     // the Roy–Warshall algorithm, the Roy–Floyd algorithm, or the WFI algorithm) is an
     // algorithm for finding shortest paths in a directed weighted graph with positive or
     // negative edge weights (but with no negative cycles).
-    public static int[,] FloydWarshallAlgorithm(IReadOnlyList<GraphVertex> vertices)
+    public static int[,] FloydWarshallAlgorithm<T>(IReadOnlyList<GraphVertex<T>> vertices)
     {
         var distances = new int[vertices.Count, vertices.Count];
 
@@ -21,7 +21,7 @@ internal static class GraphFunctions
                 {
                     distances[i, j] = 0;
                 }
-                else if (vertices[i].Edges.Exists(e => e.SourceVertex.Id == vertices[i].Id && e.DestinationVertex.Id == vertices[j].Id))
+                else if (vertices[i].Edges.Any(e => e.Source.Vertex.Id == vertices[i].Id && e.Target.Vertex.Id == vertices[j].Id))
                 {
                     distances[i, j] = 1;
                 }

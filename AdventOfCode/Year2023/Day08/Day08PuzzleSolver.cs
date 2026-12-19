@@ -1,5 +1,5 @@
 ﻿using AdventOfCode.Framework.Puzzle;
-using AdventOfCode.Utilities.Graph;
+using AdventOfCode.Utilities.GraphTheory;
 using AdventOfCode.Utilities.Mathematics;
 using System.Text.RegularExpressions;
 
@@ -16,7 +16,7 @@ namespace AdventOfCode.Year2023.Day08;
 public partial class Day08PuzzleSolver : IPuzzleSolver
 {
     private List<Instruction> _instructions = [];
-    private IReadOnlyList<GraphVertex> _graphVertices = [];
+    private IReadOnlyList<GraphVertex<object>> _graphVertices = [];
 
     public void ParseInput(string[] inputLines)
     {
@@ -31,7 +31,7 @@ public partial class Day08PuzzleSolver : IPuzzleSolver
             .ToList();
 
         // Nodes
-        var graphBuilder = new GraphBuilder();
+        var graph = new Graph<object>();
 
         foreach (var line in inputLines.Skip(2))
         {
@@ -44,13 +44,13 @@ public partial class Day08PuzzleSolver : IPuzzleSolver
             var currentNodeName = matches[0].Groups[1].Value;
 
             var leftNodeName = matches[0].Groups[2].Value;
-            graphBuilder.AddConnection(currentNodeName, GraphVertexPort.Left, leftNodeName, GraphVertexPort.Any, 1);
+            graph.AddUnidirectionalConnection(currentNodeName, GraphPort.Left, leftNodeName, GraphPort.Unspecified, 1);
 
             var rightNodeName = matches[0].Groups[3].Value;
-            graphBuilder.AddConnection(currentNodeName, GraphVertexPort.Right, rightNodeName, GraphVertexPort.Any, 1);
+            graph.AddUnidirectionalConnection(currentNodeName, GraphPort.Right, rightNodeName, GraphPort.Unspecified, 1);
         }
 
-        _graphVertices = graphBuilder.Vertices.Values.ToList();
+        _graphVertices = [.. graph.Vertices];
     }
 
     public PuzzleAnswer GetPartOneAnswer()
@@ -74,17 +74,17 @@ public partial class Day08PuzzleSolver : IPuzzleSolver
         return new PuzzleAnswer(answer, 18024643846273L);
     }
 
-    private int CountSteps(GraphVertex vertex, Func<GraphVertex, bool> criteria)
+    private int CountSteps(GraphVertex<object> vertex, Func<GraphVertex<object>, bool> criteria)
     {
         var steps = 0;
 
         while (criteria(vertex))
         {
             var sourceVertexPort = _instructions[steps % _instructions.Count] == Instruction.Left
-                ? GraphVertexPort.Left
-                : GraphVertexPort.Right;
+                ? GraphPort.Left
+                : GraphPort.Right;
 
-            vertex = vertex.Edges.First(e => e.SourceVertex == vertex && e.SourceVertexPort == sourceVertexPort).DestinationVertex;
+            vertex = vertex.Edges.First(edge => edge.Source.Port == sourceVertexPort).Target.Vertex;
             steps++;
         }
 

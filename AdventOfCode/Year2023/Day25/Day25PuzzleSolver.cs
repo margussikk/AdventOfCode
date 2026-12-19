@@ -1,17 +1,16 @@
 ﻿using AdventOfCode.Framework.Puzzle;
-using AdventOfCode.Utilities.Graph;
+using AdventOfCode.Utilities.GraphTheory;
 
 namespace AdventOfCode.Year2023.Day25;
 
 [Puzzle(2023, 25, "Snowverload")]
 public class Day25PuzzleSolver : IPuzzleSolver
 {
-    private IReadOnlyList<GraphVertex> _components = [];
-    //private IReadOnlyList<GraphEdge> _wires = [];
+    private IReadOnlyList<GraphVertex<object>> _components = [];
 
     public void ParseInput(string[] inputLines)
     {
-        var graphBuilder = new GraphBuilder();
+        var graph = new Graph<object>();
 
         foreach (var line in inputLines)
         {
@@ -22,12 +21,11 @@ public class Day25PuzzleSolver : IPuzzleSolver
 
             foreach (var otherComponentName in otherComponentNames)
             {
-                graphBuilder.AddConnection(mainComponentName, GraphVertexPort.Any, otherComponentName, GraphVertexPort.Any, 1);
+                graph.AddBidirectionalConnection(mainComponentName, otherComponentName);
             }
         }
 
-        _components = graphBuilder.Vertices.Values.ToList();
-        //_wires = graphBuilder.GetEdges();
+        _components = [.. graph.Vertices];
     }
 
     public PuzzleAnswer GetPartOneAnswer()
@@ -36,7 +34,7 @@ public class Day25PuzzleSolver : IPuzzleSolver
 
         var answer = 0;
 
-        var notEnoughWires = _components.Any(v => v.Edges.Count <= numberOfWiresToCut);
+        var notEnoughWires = _components.Any(v => v.Edges.Count() <= numberOfWiresToCut);
         if (notEnoughWires)
         {
             throw new InvalidOperationException("Solution requires all components to have more than 3 wires. There needs to be at least 1 extra path exiting the start component but not reaching the end component.");
@@ -89,9 +87,7 @@ public class Day25PuzzleSolver : IPuzzleSolver
 
                     foreach (var wire in componentVisitor.Component.Edges.Where(w => !usedWireIds.Contains(w.Id)))
                     {
-                        var nextComponent = wire.SourceVertex == componentVisitor.Component ? wire.DestinationVertex : wire.SourceVertex;
-
-                        var nextQueueItem = new ComponentVisitor(nextComponent, [.. componentVisitor.WireIds, wire.Id]);
+                        var nextQueueItem = new ComponentVisitor(wire.Target.Vertex, [.. componentVisitor.WireIds, wire.Id]);
                         componentVisitors.Enqueue(nextQueueItem);
                     }
                 }

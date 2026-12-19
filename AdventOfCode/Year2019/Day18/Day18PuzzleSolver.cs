@@ -1,6 +1,6 @@
 using AdventOfCode.Framework.Puzzle;
 using AdventOfCode.Utilities.Extensions;
-using AdventOfCode.Utilities.Graph;
+using AdventOfCode.Utilities.GraphTheory;
 using AdventOfCode.Utilities.GridSystem;
 
 namespace AdventOfCode.Year2019.Day18;
@@ -16,7 +16,7 @@ public class Day18PuzzleSolver : IPuzzleSolver
 
     public void ParseInput(string[] inputLines)
     {
-        _part1Grid = inputLines.SelectToGrid<Tile>((character, coordinate) =>
+        _part1Grid = inputLines.SelectToGrid((character, coordinate) =>
         {
             var tile = character switch
             {
@@ -85,9 +85,9 @@ public class Day18PuzzleSolver : IPuzzleSolver
     }
 
 
-    private GraphBuilder BuildGraphBuilder(Grid<Tile> grid, Dictionary<GridCoordinate, char> entrances)
+    private Graph<VertexObject?> BuildGraph(Grid<Tile> grid, Dictionary<GridCoordinate, char> entrances)
     {
-        var graphBuilder = new GraphBuilder();
+        var graph = new Graph<VertexObject?>();
 
         List<GridCoordinate> startCoordinates = [
             .. entrances.Keys,
@@ -110,7 +110,7 @@ public class Day18PuzzleSolver : IPuzzleSolver
 
                 var tile = grid[gridWalker.Coordinate];
 
-                if (gridWalker.StartCoordinate != gridWalker.Coordinate && tile is Tile.Key or Tile.Door)
+                if (gridWalker.Coordinate != gridWalker.StartCoordinate && tile is Tile.Key or Tile.Door)
                 {
                     var sourceTile = grid[gridWalker.StartCoordinate];
                     var sourceName = sourceTile switch
@@ -121,21 +121,21 @@ public class Day18PuzzleSolver : IPuzzleSolver
                         _ => throw new InvalidOperationException("Invalid source tile")
                     };
 
-                    var destinationTile = grid[gridWalker.Coordinate];
-                    var destinationName = destinationTile switch
+                    var targetTile = grid[gridWalker.Coordinate];
+                    var targetName = targetTile switch
                     {
                         Tile.Key => _keys[gridWalker.Coordinate].ToString(),
                         Tile.Door => _doors[gridWalker.Coordinate].ToString(),
                         _ => throw new InvalidOperationException("Invalid destination tile")
                     };
 
-                    graphBuilder.AddConnection(sourceName, GraphVertexPort.Any, destinationName, GraphVertexPort.Any, gridWalker.Steps);
+                    graph.AddBidirectionalConnection(sourceName, targetName, gridWalker.Steps);
 
-                    var sourceVertex = graphBuilder.Vertices[sourceName];
+                    var sourceVertex = graph.Vertex(sourceName);
                     sourceVertex.Object ??= new VertexObject(sourceName, sourceTile);
 
-                    var destinationVertex = graphBuilder.Vertices[destinationName];
-                    destinationVertex.Object ??= new VertexObject(destinationName, destinationTile);
+                    var targetVertex = graph.Vertex(targetName);
+                    targetVertex.Object ??= new VertexObject(targetName, targetTile);
                 }
                 else
                 {
@@ -155,26 +155,23 @@ public class Day18PuzzleSolver : IPuzzleSolver
             }
         }
 
-        return graphBuilder;
+        return graph;
     }
 
     private int CountFewestSteps(Grid<Tile> grid, Dictionary<GridCoordinate, char> entrances)
     {
-        var graphBuilder = BuildGraphBuilder(grid, entrances);
+        var graph = BuildGraph(grid, entrances);
 
         var visited = new HashSet<(int, long)>();
 
         var queue = new PriorityQueue<VertexWalker, int>();
 
-        var allKeys = graphBuilder.Vertices.Values
-            .Select(x => x.Object)
-            .Cast<VertexObject>()
-            .Where(x => x.Tile == Tile.Key)
-            .Select(x => x.KeyBitMask)
-            .Sum();
+        var allKeys = graph.Vertices
+            .Where(vertex => vertex.Object is not null && vertex.Object.Tile == Tile.Key)
+            .Sum(vertex => vertex.Object!.KeyBitMask);
 
-        var startVertices = graphBuilder.Vertices.Values
-            .Where(x => x.Object != null && ((VertexObject)x.Object).Tile == Tile.Entrance)
+        var startVertices = graph.Vertices
+            .Where(vertex => vertex!.Object!.Tile == Tile.Entrance)
             .ToArray();
 
         var walker = new VertexWalker(startVertices);
@@ -189,9 +186,9 @@ public class Day18PuzzleSolver : IPuzzleSolver
 
             foreach (var vertex in walker.CurrentVertices)
             {
-                if (vertex.Object is VertexObject { Tile: Tile.Key } currentVertexObject)
+                if (vertex.Object!.Tile == Tile.Key)
                 {
-                    walker.Keys |= currentVertexObject.KeyBitMask;
+                    walker.Keys |= vertex.Object!.KeyBitMask;
                 }
             }
 
@@ -202,16 +199,16 @@ public class Day18PuzzleSolver : IPuzzleSolver
 
             for (var index = 0; index < walker.CurrentVertices.Length; index++)
             {
-                foreach (var edge in walker.CurrentVertices[index].Edges.Where(e => e.SourceVertex == walker.CurrentVertices[index]))
+                foreach (var edge in walker.CurrentVertices[index].Edges)
                 {
-                    if (edge.DestinationVertex.Object is not VertexObject destinationObject ||
-                        (destinationObject.Tile != Tile.Key &&
-                         (destinationObject.Tile != Tile.Door ||
-                          (walker.Keys & destinationObject.KeyBitMask) == 0))) continue;
+                    if (edge.Target.Vertex.Object is not VertexObject targetObject ||
+                        (targetObject.Tile != Tile.Key &&
+                         (targetObject.Tile != Tile.Door ||
+                          (walker.Keys & targetObject.KeyBitMask) == 0))) continue;
 
-                    GraphVertex[] newVertices = [.. walker.CurrentVertices];
+                    GraphVertex<VertexObject?>[] newVertices = [.. walker.CurrentVertices];
 
-                    newVertices[index] = edge.DestinationVertex;
+                    newVertices[index] = edge.Target.Vertex;
 
                     var nextWalker = new VertexWalker(newVertices)
                     {
