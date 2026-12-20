@@ -3,30 +3,13 @@
 internal class GraphVertex<T>
 {
     private readonly List<GraphEdge<T>> _edges = [];
+    public IEnumerable<GraphEdge<T>> Edges => _edges;
 
     public int Id { get; }
 
     public string Name { get; }
 
     public T Object { get; set; } = default!;
-
-    public IEnumerable<GraphEdge<T>> Edges
-    {
-        get
-        {
-            foreach (var edge in _edges)
-            {
-                if (edge.Source.Vertex == this)
-                {
-                    yield return edge;
-                }
-                else if (edge.Birectional && edge.Target.Vertex == this)
-                {
-                    yield return new GraphEdge<T>(edge.Id, edge.Birectional, edge.Target, edge.Source, edge.Weight);
-                }
-            }
-        }
-    }
 
     public IEnumerable<GraphVertex<T>> AdjacentVertices => Edges.Select(edge => edge.Target.Vertex);
 
@@ -38,13 +21,17 @@ internal class GraphVertex<T>
 
     public void AddEdge(GraphEdge<T> edge)
     {
-        if ((edge.Birectional && edge.Source.Vertex != this && edge.Target.Vertex != this) ||
-            (!edge.Birectional && edge.Source.Vertex != this))
-
+        if (edge.Source.Vertex == this)
+        {
+            _edges.Add(edge);
+        }
+        else if (edge.Birectional && edge.Target.Vertex == this)
+        {
+            _edges.Add(new GraphEdge<T>(edge.Id, edge.Birectional, edge.Target, edge.Source, edge.Weight));
+        }
+        else
         {
             throw new InvalidOperationException("Edge doesn't reference the vertex");
         }
-
-        _edges.Add(edge);        
     }
 }
